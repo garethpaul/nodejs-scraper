@@ -1,5 +1,46 @@
 # Changes
 
+## 2026-07-16 06:20 PDT - P2 - Block ORCHIDv2 in the address classifier
+
+### Summary
+
+`isPublicAddress` blocked ORCHID (`2001:10::/28`, RFC4843, deprecated) but not
+ORCHIDv2 (`2001:20::/28`, RFC7343, the current allocation). Both are
+`Globally Reachable: False` in the IANA IPv6 special-purpose registry, and both
+sit inside `2000::/3`, so the global-unicast gate alone let ORCHIDv2 through.
+
+### Reproduction
+
+Through `createPublicLookup`, the guard the transport installs as the socket
+`lookup`:
+
+```
+2001:10::1   REJECTED   [ORCHID, deprecated RFC4843]
+2001:20::1   ALLOWED    [ORCHIDv2, current RFC7343]   <- the gap
+::1          REJECTED   [loopback]
+```
+
+### Work completed
+
+- `lib/http-request.js` — added `['2001:20::', 28]` to the IPv6 blocklist.
+- `test/http-request.test.js` — assert both ORCHID generations classify as
+  non-public, through the existing behavioral classifier test. Verified the test
+  fails on `2001:20::1` when the entry is removed.
+
+### Notes
+
+- Severity P2, not P1: ORCHIDv2 addresses are non-routable cryptographic hash
+  identifiers, not a route to internal services. This closes a deviation from
+  the stated contract rather than a reachable SSRF path.
+- Reviewed the whole IANA IPv6 special-purpose registry: ORCHIDv2 was the only
+  `Globally Reachable: False` block missing. IPv4 classification is complete,
+  including the deliberate `192.0.0.9`/`192.0.0.10` carve-outs.
+
+### Files changed
+
+- `lib/http-request.js` — ORCHIDv2 blocklist entry.
+- `test/http-request.test.js` — ORCHID/ORCHIDv2 classifier coverage.
+
 ## 2026-06-26 20:55 PDT - P1 - Close IETF protocol-address SSRF gap
 
 ### Summary

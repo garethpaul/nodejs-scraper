@@ -113,7 +113,11 @@ test('classifies public and blocked IP addresses', function(done) {
 		'127.0.0.1', '10.0.0.1', '169.254.1.1', '192.168.1.1',
 		'192.0.0.8', '192.0.0.11', '192.0.0.200', '192.0.2.1', '224.0.0.1', '::1', 'fc00::1',
 		'fe80::1', '2001:2::1', '2001:db8::1', '3fff::1',
-		'4000::1', '::ffff:127.0.0.1', '64:ff9b::7f00:1'
+		'4000::1', '::ffff:127.0.0.1', '64:ff9b::7f00:1',
+		// ORCHID (RFC4843, deprecated) and ORCHIDv2 (RFC7343, current) are both
+		// Globally Reachable: False in the IANA registry, and both sit inside
+		// 2000::/3, so the global-unicast gate alone lets them through.
+		'2001:10::1', '2001:20::1'
 	].forEach(function(address) {
 		assert.equal(transport.isPublicAddress(address), false, address);
 	});
