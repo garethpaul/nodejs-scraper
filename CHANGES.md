@@ -1,5 +1,35 @@
 # Changes
 
+## 2026-07-17 - P2 - Assert which commands verification dispatches
+
+### Summary
+
+`make check` pinned its Makefile recipes only as unanchored substrings, so the
+gate proved the text `cd "$(ROOT)" && npm test` was *present* without proving it
+*ran* or that its failure *gated*. Appending `|| true` to that recipe, wrapping
+it in `if false`, or relocating it verbatim into an unused target all kept every
+pin satisfied while `make check` stayed green over a real product defect.
+
+### Work completed
+
+- Extended `test/test_makefile_root.py` to run each alias for real against
+  stubbed `npm`/`python3`, then compare the observed dispatch against an ordered
+  whole-line declared list per target, so relocated or echoed invocations no
+  longer satisfy the gate.
+- Added per-command failure injection asserting every dispatched command's
+  non-zero exit propagates to the target, so `|| true`, `if false`, and
+  `;`-separated recipe steps are rejected.
+
+### Verification completed
+
+- `npm test`, `make lint`, `make test`, `make build`, `make check` from an
+  external working directory: all green on a clean tree.
+- Five isolated hostile mutations rejected: `|| true` neuter, `if false` neuter,
+  verbatim relocation into an unused target, dropped `test` prerequisite with the
+  pinned literal retained in a comment, and `;`-swallowed `static-check` steps.
+  Each passed `make check` before this change and fails after it.
+- `git diff --check` clean.
+
 ## 2026-06-26 20:55 PDT - P1 - Close IETF protocol-address SSRF gap
 
 ### Summary
